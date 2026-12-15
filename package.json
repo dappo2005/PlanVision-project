@@ -62,7 +62,7 @@
       "scripts": {
             "dev": "vite",
             "build": "vite build",
-            "dev:server": "python backend/dev_server.py",
+            "dev:server": "python backend/app.py",
             "dev:client": "vite",
             "dev:all": "concurrently \"npm run dev:server\" \"npm run dev:client\""
       }
