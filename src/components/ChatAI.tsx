@@ -111,6 +111,7 @@ export default function ChatAI({
     setMessages(prev => [...prev, userMessage]);
     const messageToSend = inputMessage; // Simpan pesan untuk dikirim
     setInputMessage(""); // Clear input
+    setIsUserAtBottom(true); // Pastikan container chat tetap mengikuti pesan terbaru di bawah
     setIsTyping(true); // Tampilkan loading
 
     try {
@@ -175,9 +176,9 @@ export default function ChatAI({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            {/* Chat Area - responsive: viewport-aware height, no cut-off, scrollable */}
+            {/* Chat Area - fixed viewport-aware height, internal scroll only */}
             <div className="lg:col-span-2 min-w-0">
-              <Card className="relative flex flex-col overflow-hidden h-[calc(100vh-240px)] min-h-[420px] max-h-[720px] lg:h-[600px] lg:max-h-[640px] shadow-lg">
+              <Card className="relative flex flex-col overflow-hidden pv-chat-card shadow-lg">
                 <CardHeader className="border-b bg-gradient-to-r from-[#2ECC71]/5 to-[#F39C12]/5">
                   <CardTitle className="flex items-center gap-2">
                     <MessageSquare className="w-5 h-5 text-[#2ECC71]" />
@@ -272,10 +273,11 @@ export default function ChatAI({
                       />
                       <Button 
                         type="submit"
-                        className="bg-gradient-to-r from-[#2ECC71] to-[#27AE60] hover:from-[#27AE60] hover:to-[#229954] text-white"
+                        aria-label="Kirim pesan"
+                        className="pv-btn-primary"
                         disabled={!inputMessage.trim() || isTyping}
                       >
-                        <Send className="w-4 h-4" />
+                        <Send className="w-4 h-4" aria-hidden="true" />
                       </Button>
                     </form>
                   </div>

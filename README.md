@@ -38,8 +38,8 @@ TensorFlow untuk klasifikasi lima kondisi daun.
 
 ```powershell
 npm install
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python -m venv backend\.venv
+.\backend\.venv\Scripts\Activate.ps1
 python -m pip install -r backend\requirements.txt
 npm run dev:all
 ```
@@ -61,6 +61,12 @@ npm run dev:all
 
 Lihat [panduan pengembangan](docs/DEVELOPMENT.md) untuk konfigurasi database,
 model, OAuth, email, dan cara menjalankan service secara terpisah.
+
+> **Catatan styling & build frontend:** Proyek ini memakai stylesheet statis di
+> `src/index.css` (tanpa compiler Tailwind JIT saat build). Jika menambah
+> utility/class CSS baru di komponen React, pastikan class tersebut tersedia di
+> `src/index.css`, lalu jalankan `npm run build` agar hasil di `build/` ikut
+> diperbarui.
 
 ## Pengujian
 
@@ -91,7 +97,7 @@ Waitress yang hanya mendengarkan `127.0.0.1:5000`:
 ```powershell
 npm run build
 .\scripts\start-plantvision.ps1
-Invoke-WebRequest http://127.0.0.1:5000/health
+Invoke-WebRequest http://localhost:5000/health
 .\scripts\stop-plantvision.ps1
 ```
 

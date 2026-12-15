@@ -7,13 +7,6 @@ import {
 } from "./ui/card";
 import { Progress } from "./ui/progress";
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "./ui/tabs";
-import {
-  Leaf,
   Camera,
   Network,
   Radio,
@@ -22,7 +15,6 @@ import {
   Cloud,
   Microscope,
   Cpu,
-  Database,
   Zap,
   Upload,
   TrendingUp,
@@ -33,8 +25,6 @@ import {
   History,
 } from "lucide-react";
 import {
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -47,7 +37,6 @@ import {
   Pie,
   Cell,
 } from "recharts";
-import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useState, useEffect } from "react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
@@ -93,11 +82,11 @@ interface TeamMember {
 
 function TeamMemberCard({ member }: { member: TeamMember }) {
   const [imageError, setImageError] = useState(false);
-  
+
   return (
-    <Card className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
+    <Card className="group hover:shadow-xl pv-card-lift bg-white">
       <CardContent className="p-6 text-center">
-        <div className="relative w-24 h-24 mx-auto mb-4 group-hover:scale-110 transition-transform">
+        <div className="relative w-24 h-24 mx-auto mb-4 pv-icon-scale">
           <div
             className={`w-24 h-24 ${member.color} rounded-full flex items-center justify-center text-white text-2xl overflow-hidden border-4 border-white shadow-lg`}
           >
@@ -105,6 +94,9 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
               <img
                 src={member.photo}
                 alt={member.name}
+                width={96}
+                height={96}
+                loading="lazy"
                 className="w-full h-full object-cover"
                 onError={() => setImageError(true)}
               />
@@ -116,7 +108,7 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
         <h3 className="text-gray-900 mb-1 font-semibold">
           {member.name}
         </h3>
-        <p className="text-[#2ECC71] mb-1 font-medium">
+        <p className="pv-text-green mb-1 font-medium">
           {member.role}
         </p>
         <p className="text-gray-600 text-sm">
@@ -128,7 +120,6 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
 }
 
 export default function Dashboard({
-  onLogout,
   onNavigateToDetector,
   onNavigateToMonitoring,
   onNavigateToChatAI,
@@ -138,65 +129,55 @@ export default function Dashboard({
 }: DashboardProps) {
   const navigate = useNavigate();
   const [userRole, setUserRole] = useState<string>('user');
-
-  // Check user role
-  React.useEffect(() => {
-    try {
-      const stored = localStorage.getItem('user');
-      if (stored) {
-        const user = JSON.parse(stored);
-        setUserRole(user.role || 'user');
-      }
-    } catch (_) {
-      setUserRole('user');
-    }
-  }, []);
-
-  const [userData, setUserData] = useState<{nama: string, email: string, role: string} | null>(null);
+  const [userData, setUserData] = useState<{ nama: string; email: string; role: string } | null>(null);
 
   // Load user data and role - with auto-sync from backend
-  React.useEffect(() => {
+  useEffect(() => {
     const loadUserData = async () => {
       try {
         const stored = localStorage.getItem('user');
         if (stored) {
           const user = JSON.parse(stored);
-          const userId = user.user_id || user.id;
-          
-          // ALWAYS sync role from backend to ensure it's up-to-date
+
+          setUserData({
+            nama: user.nama || 'User',
+            email: user.email || '',
+            role: user.role || 'user',
+          });
+          setUserRole(user.role || 'user');
+
           if (user.email) {
             try {
-              const API_URL = (import.meta as any).env?.VITE_API_URL || "";
               const response = await fetch(`${API_URL}/api/user/role?email=${encodeURIComponent(user.email)}`, {
                 headers: {
                   'Content-Type': 'application/json',
-                  'ngrok-skip-browser-warning': 'true'
-                }
+                  'ngrok-skip-browser-warning': 'true',
+                },
               });
               if (response.ok) {
                 const data = await response.json();
                 if (data.role) {
-                  // ALWAYS update localStorage with role from backend (force sync)
                   const updatedUser = { ...user, role: data.role };
                   localStorage.setItem('user', JSON.stringify(updatedUser));
                   user.role = data.role;
+                  setUserData({
+                    nama: user.nama || 'User',
+                    email: user.email || '',
+                    role: user.role || 'user',
+                  });
+                  setUserRole(user.role || 'user');
                 }
               }
-            } catch { /* Gunakan profil lokal sampai validasi berikutnya. */ }
+            } catch {
+              /* Gunakan profil lokal sampai validasi berikutnya. */
+            }
           }
-          
-          setUserData({
-            nama: user.nama || 'User',
-            email: user.email || '',
-            role: user.role || 'user'
-          });
-          setUserRole(user.role || 'user');
         }
       } catch (_) {
         setUserRole('user');
       }
     };
-    
+
     loadUserData();
   }, []);
 
@@ -230,7 +211,6 @@ export default function Dashboard({
       } catch (err: any) {
         console.error('[Dashboard] Failed to fetch KPI:', err);
         setKpiError('Gagal memuat data KPI. Menampilkan data fallback.');
-        // Fallback: tetap gunakan nilai awal state
       } finally {
         setIsLoadingKpi(false);
       }
@@ -244,53 +224,53 @@ export default function Dashboard({
       start: "1 Nov",
       end: "3 Nov",
       progress: 100,
-      color: "bg-[#2ECC71]",
+      color: "pv-progress-green",
     },
     {
       phase: "Perencanaan",
       start: "4 Nov",
       end: "8 Nov",
       progress: 100,
-      color: "bg-[#3498DB]",
+      color: "pv-progress-blue",
     },
     {
       phase: "Desain Sistem",
       start: "9 Nov",
       end: "15 Nov",
       progress: 100,
-      color: "bg-[#9B59B6]",
+      color: "pv-progress-purple",
     },
     {
       phase: "Prototype",
       start: "16 Nov",
       end: "25 Nov",
       progress: 85,
-      color: "bg-[#F39C12]",
+      color: "pv-progress-amber",
     },
     {
       phase: "Uji Pengguna",
       start: "26 Nov",
       end: "30 Nov",
       progress: 60,
-      color: "bg-[#E67E22]",
+      color: "pv-progress-orange",
     },
     {
       phase: "Perbaikan",
       start: "1 Des",
       end: "8 Des",
       progress: 40,
-      color: "bg-[#E74C3C]",
+      color: "pv-progress-red",
     },
     {
       phase: "Finalisasi",
       start: "9 Des",
       end: "15 Des",
       progress: 20,
-      color: "bg-[#95A5A6]",
+      color: "pv-progress-gray",
     },
   ];
 
-  const teamMembers = [
+  const teamMembers: TeamMember[] = [
     {
       name: "Daffa Maulana KAL",
       role: "Project Manager",
@@ -329,742 +309,811 @@ export default function Dashboard({
     {
       step: 1,
       title: "Komunikasi",
-      icon: <Users className="w-6 h-6" />,
+      icon: <Users className="w-6 h-6" aria-hidden="true" />,
       desc: "Diskusi kebutuhan dengan stakeholder",
     },
     {
       step: 2,
       title: "Perencanaan",
-      icon: <Target className="w-6 h-6" />,
+      icon: <Target className="w-6 h-6" aria-hidden="true" />,
       desc: "Merancang roadmap dan KPI proyek",
     },
     {
       step: 3,
       title: "Desain",
-      icon: <Cpu className="w-6 h-6" />,
+      icon: <Cpu className="w-6 h-6" aria-hidden="true" />,
       desc: "Membuat arsitektur sistem dan UI/UX",
     },
     {
       step: 4,
       title: "Prototype",
-      icon: <Zap className="w-6 h-6" />,
+      icon: <Zap className="w-6 h-6" aria-hidden="true" />,
       desc: "Implementasi fitur dan pengujian awal",
     },
     {
       step: 5,
       title: "Uji Pengguna",
-      icon: <CheckCircle2 className="w-6 h-6" />,
+      icon: <CheckCircle2 className="w-6 h-6" aria-hidden="true" />,
       desc: "Pengujian dengan pengguna nyata",
     },
     {
       step: 6,
       title: "Perbaikan",
-      icon: <TrendingUp className="w-6 h-6" />,
+      icon: <TrendingUp className="w-6 h-6" aria-hidden="true" />,
       desc: "Iterasi berdasarkan feedback",
     },
     {
       step: 7,
       title: "Finalisasi",
-      icon: <Cloud className="w-6 h-6" />,
+      icon: <Cloud className="w-6 h-6" aria-hidden="true" />,
       desc: "Deployment dan dokumentasi",
     },
   ];
 
   return (
     <div className="min-h-screen bg-gray-50 relative overflow-hidden">
+      {/* Skip link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only pv-skip-link"
+      >
+        Langsung ke konten utama
+      </a>
+
       {/* Decorative Orange Elements */}
       <div
-        className="fixed top-32 right-16 w-24 h-24 orange-slice opacity-5 pointer-events-none animate-pulse"
+        aria-hidden="true"
+        className="fixed top-32 right-16 w-24 h-24 orange-slice opacity-5 pointer-events-none pv-pulse"
         style={{ animationDuration: "5s" }}
       />
       <div
-        className="fixed bottom-40 left-16 w-32 h-32 orange-slice opacity-5 pointer-events-none animate-pulse"
+        aria-hidden="true"
+        className="fixed bottom-40 left-16 w-32 h-32 orange-slice opacity-5 pointer-events-none pv-pulse"
         style={{
           animationDuration: "4s",
           animationDelay: "1s",
         }}
       />
       <div
-        className="fixed top-1/3 left-1/4 w-16 h-16 orange-slice opacity-5 pointer-events-none animate-pulse"
+        aria-hidden="true"
+        className="fixed top-1/3 left-1/4 w-16 h-16 orange-slice opacity-5 pointer-events-none pv-pulse"
         style={{
           animationDuration: "6s",
           animationDelay: "2s",
         }}
       />
 
-      {/* Hero Section - Fullscreen */}
-      <section
-        id="beranda"
-        className="relative bg-gradient-to-br from-[#2ECC71] to-[#F39C12] text-white min-h-screen flex items-center justify-center overflow-hidden"
-      >
-        <div className="absolute inset-0 opacity-10">
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                'url("https://images.unsplash.com/photo-1667880271916-069ccc2cbe01?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080")',
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          />
-        </div>
-        <div className="absolute top-10 right-10 w-40 h-40 rounded-full border-4 border-white/20 opacity-30" />
-        <div className="absolute bottom-10 left-10 w-56 h-56 rounded-full border-4 border-white/20 opacity-20" />
-        <div className="absolute top-1/2 left-1/3 w-32 h-32 orange-slice opacity-20" />
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-4xl mx-auto text-center space-y-6">
-            {/* User Info & Role Badge */}
-            {userData && (
-              <div className="flex items-center justify-center gap-4 mb-4">
-                <div className="bg-white/20 backdrop-blur-md rounded-full px-6 py-3 flex items-center gap-3 border border-white/30">
-                  <div className="text-left">
-                    <p className="text-sm opacity-80">Selamat datang,</p>
-                    <p className="text-lg font-semibold">{userData.nama}</p>
+      <div id="main-content" tabIndex={-1}>
+        {/* Hero Section - Fullscreen */}
+        <section
+          id="beranda"
+          className="relative pv-dashboard-hero text-white min-h-screen flex items-center justify-center overflow-hidden"
+        >
+          <div aria-hidden="true" className="absolute inset-0 opacity-10">
+            <img
+              src="https://images.unsplash.com/photo-1667880271916-069ccc2cbe01?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080"
+              alt=""
+              width={1080}
+              height={720}
+              className="absolute inset-0 w-full h-full object-cover"
+              {...({ fetchpriority: "high" } as any)}
+            />
+          </div>
+          <div aria-hidden="true" className="absolute top-10 right-10 w-40 h-40 rounded-full border-4 border-white/20 opacity-30" />
+          <div aria-hidden="true" className="absolute bottom-10 left-10 w-56 h-56 rounded-full border-4 border-white/20 opacity-20" />
+          <div aria-hidden="true" className="absolute top-1/2 left-1/3 w-32 h-32 orange-slice opacity-20" />
+          <div className="container mx-auto px-4 relative z-10">
+            <div className="max-w-4xl mx-auto text-center space-y-6">
+              {/* User Info & Role Badge */}
+              {userData && (
+                <div className="flex items-center justify-center gap-4 mb-4">
+                  <div className="pv-glass-pill rounded-full px-6 py-3 flex items-center gap-3">
+                    <div className="text-left">
+                      <p className="text-sm opacity-90">Selamat datang,</p>
+                      <p className="text-lg font-semibold">{userData.nama}</p>
+                    </div>
+                    <div aria-hidden="true" className="h-8 w-px bg-white/30" />
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 border border-white/30">
+                      {isSuperadmin ? (
+                        <>
+                          <div aria-hidden="true" className="w-2.5 h-2.5 bg-purple-300 rounded-full" />
+                          <span className="text-sm font-medium">Administrator</span>
+                        </>
+                      ) : (
+                        <>
+                          <div aria-hidden="true" className="w-2.5 h-2.5 bg-green-300 rounded-full" />
+                          <span className="text-sm font-medium">Petani</span>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="h-8 w-px bg-white/30"></div>
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 border border-white/30">
-                    {isSuperadmin ? (
-                      <>
-                        <div className="w-2.5 h-2.5 bg-purple-300 rounded-full"></div>
-                        <span className="text-sm font-medium">Administrator</span>
-                      </>
-                    ) : (
-                      <>
-                        <div className="w-2.5 h-2.5 bg-green-300 rounded-full"></div>
-                        <span className="text-sm font-medium">Petani</span>
-                      </>
-                    )}
+                </div>
+              )}
+              <h1 className="text-5xl md:text-6xl text-white">
+                Deteksi Penyakit Daun Jeruk Secara Cepat dan
+                Akurat dengan PlantVision
+              </h1>
+              <p className="text-xl opacity-90 text-white">
+                Website berbasis IoT & Machine Learning untuk
+                membantu petani mendeteksi penyakit daun jeruk
+                secara real-time.
+              </p>
+              <div className="flex flex-col items-center gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-4 justify-center w-full">
+                  <Button
+                    size="lg"
+                    onClick={onNavigateToDetector}
+                    className="pv-btn-cta-white w-full sm:w-auto min-w-[180px]"
+                  >
+                    <Camera className="w-5 h-5 mr-2" aria-hidden="true" />
+                    Mulai Sekarang
+                  </Button>
+                </div>
+
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="pv-btn-cta-ghost w-full sm:w-auto"
+                  asChild
+                >
+                  <a href="#tentang" className="flex items-center justify-center gap-2">
+                    Pelajari Lebih Lanjut
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </a>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* About Section */}
+        <section id="tentang" className="py-20 bg-white scroll-mt-16">
+          <div className="container mx-auto px-4">
+            <div className="max-w-6xl mx-auto">
+              <div className="text-center mb-12">
+                <h2 className="text-4xl text-gray-900 mb-4">
+                  Tentang Proyek
+                </h2>
+                <p className="text-gray-600 max-w-3xl mx-auto">
+                  PlantVision adalah solusi inovatif yang
+                  menggabungkan teknologi IoT dan Machine Learning
+                  untuk membantu petani jeruk mendeteksi penyakit
+                  tanaman secara dini dan akurat.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <Card className="text-center">
+                  <CardContent className="p-6">
+                    <div aria-hidden="true" className="w-16 h-16 pv-icon-green rounded-full flex items-center justify-center mx-auto mb-4 shadow-md">
+                      <Target className="w-8 h-8 text-white" />
+                    </div>
+                    <h3 className="text-gray-900 mb-2 font-semibold">Tujuan</h3>
+                    <p className="text-gray-600">
+                      Meningkatkan produktivitas petani dengan
+                      deteksi penyakit yang cepat dan akurat
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="text-center">
+                  <CardContent className="p-6">
+                    <div aria-hidden="true" className="w-16 h-16 pv-icon-amber rounded-full flex items-center justify-center mx-auto mb-4 shadow-md">
+                      <Microscope className="w-8 h-8 text-white" />
+                    </div>
+                    <h3 className="text-gray-900 mb-2 font-semibold">
+                      Latar Belakang
+                    </h3>
+                    <p className="text-gray-600">
+                      Penyakit tanaman jeruk sering terlambat
+                      terdeteksi, menyebabkan kerugian besar bagi
+                      petani
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="text-center">
+                  <CardContent className="p-6">
+                    <div aria-hidden="true" className="w-16 h-16 pv-icon-blue rounded-full flex items-center justify-center mx-auto mb-4 shadow-md">
+                      <TrendingUp className="w-8 h-8 text-white" />
+                    </div>
+                    <h3 className="text-gray-900 mb-2 font-semibold">
+                      Manfaat
+                    </h3>
+                    <p className="text-gray-600">
+                      Deteksi dini, penanganan cepat, dan
+                      peningkatan hasil panen hingga 30%
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 bg-gradient-to-br from-green-50 to-orange-50 p-8 rounded-xl">
+                <div className="text-center">
+                  <div className="text-3xl pv-text-green font-semibold mb-2">
+                    Project Manager
                   </div>
+                  <p className="text-gray-700">
+                    Daffa Maulana KAL
+                  </p>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl pv-text-amber font-semibold mb-2">
+                    Project Mentor
+                  </div>
+                  <p className="text-gray-700">
+                    Bintang Aprilio S.Tr. Kom.
+                  </p>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl pv-text-blue font-semibold mb-2">
+                    Owner
+                  </div>
+                  <p className="text-gray-700">Tim BEBAS G1 - TEK IPB</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Quick Access Section */}
+        <section className="py-16 bg-white border-y border-gray-200">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-10">
+              <h2 className="text-3xl text-gray-900 mb-3">
+                Akses Cepat
+              </h2>
+              <p className="text-gray-600">
+                Jelajahi fitur-fitur PlantVision
+              </p>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+              <Button
+                onClick={onNavigateToDetector}
+                variant="outline"
+                className="h-24 flex flex-col gap-2 pv-quick-tile pv-quick-green hover:shadow-xl relative overflow-hidden group"
+              >
+                <Camera className="w-6 h-6 relative z-10 pv-icon-bounce" aria-hidden="true" />
+                <span className="relative z-10 font-semibold">Deteksi Penyakit</span>
+              </Button>
+              <Button
+                onClick={() => navigate('/detection-history')}
+                variant="outline"
+                className="h-24 flex flex-col gap-2 pv-quick-tile pv-quick-indigo hover:shadow-xl relative overflow-hidden group"
+              >
+                <History className="w-6 h-6 relative z-10 pv-icon-bounce" aria-hidden="true" />
+                <span className="relative z-10 font-semibold">Riwayat Deteksi</span>
+              </Button>
+              <Button
+                onClick={onNavigateToMonitoring}
+                variant="outline"
+                className="h-24 flex flex-col gap-2 pv-quick-tile pv-quick-cyan hover:shadow-xl relative overflow-hidden group"
+              >
+                <Radio className="w-6 h-6 relative z-10 pv-icon-bounce" aria-hidden="true" />
+                <span className="relative z-10 font-semibold">Monitoring</span>
+              </Button>
+              <Button
+                onClick={onNavigateToChatAI}
+                variant="outline"
+                className="h-24 flex flex-col gap-2 pv-quick-tile pv-quick-blue hover:shadow-xl relative overflow-hidden group"
+              >
+                <Cpu className="w-6 h-6 relative z-10 pv-icon-bounce" aria-hidden="true" />
+                <span className="relative z-10 font-semibold">Chat AI</span>
+              </Button>
+              <Button
+                onClick={onNavigateToNews}
+                variant="outline"
+                className="h-24 flex flex-col gap-2 pv-quick-tile pv-quick-purple hover:shadow-xl relative overflow-hidden group"
+              >
+                <FileText className="w-6 h-6 relative z-10 pv-icon-bounce" aria-hidden="true" />
+                <span className="relative z-10 font-semibold">Berita</span>
+              </Button>
+              <Button
+                onClick={onNavigateToFeedback}
+                variant="outline"
+                className="h-24 md:col-start-2 md:col-span-1 flex flex-col gap-2 pv-quick-tile pv-quick-amber hover:shadow-xl relative overflow-hidden group"
+              >
+                <Upload className="w-6 h-6 relative z-10 pv-icon-bounce" aria-hidden="true" />
+                <span className="relative z-10 font-semibold">Saran & Kritik</span>
+              </Button>
+            </div>
+
+            {/* Admin Section - Hanya untuk Superadmin */}
+            {isSuperadmin && (
+              <div className="mt-12">
+                <div className="text-center mb-6">
+                  <h3 className="text-2xl text-gray-900 mb-2">Panel Admin</h3>
+                  <p className="text-gray-600">Fitur khusus untuk administrator</p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
+                  <Button
+                    onClick={() => navigate('/admin')}
+                    variant="outline"
+                    className="h-24 flex flex-col gap-2 hover:bg-purple-50 hover:border-purple-500 hover:text-purple-600 border-2"
+                  >
+                    <BarChart3 className="w-6 h-6" aria-hidden="true" />
+                    <span>Admin Panel</span>
+                    <span className="text-xs text-gray-600">Kelola seluruh sistem</span>
+                  </Button>
+                  <Button
+                    onClick={onNavigateToNews}
+                    variant="outline"
+                    className="h-24 flex flex-col gap-2 hover:bg-blue-50 hover:border-blue-500 hover:text-blue-600 border-2"
+                  >
+                    <FileText className="w-6 h-6" aria-hidden="true" />
+                    <span>Kelola Berita</span>
+                    <span className="text-xs text-gray-600">Buat & edit berita</span>
+                  </Button>
                 </div>
               </div>
             )}
-            <h1 className="text-5xl md:text-6xl">
-              Deteksi Penyakit Daun Jeruk Secara Cepat dan
-              Akurat dengan PlantVision
-            </h1>
-            <p className="text-xl opacity-90">
-              Website berbasis IoT & Machine Learning untuk
-              membantu petani mendeteksi penyakit daun jeruk
-              secara real-time.
-            </p>
-            <div className="flex flex-col items-center gap-4 pt-4">
-              {/* Primary Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 justify-center w-full">
-                <Button
-                  size="lg"
-                  onClick={onNavigateToDetector}
-                  className="bg-white text-[#2ECC71] hover:bg-gray-100 shadow-xl w-full sm:w-auto min-w-[180px]"
-                >
-                  <Camera className="w-5 h-5 mr-2" />
-                  Mulai Sekarang
-                </Button>
-              </div>
-              
-              {/* Secondary Action Button */}
-              <Button
-                size="lg"
-                variant="outline"
-                className="border-2 border-white/90 bg-white/10 backdrop-blur-sm text-white hover:bg-white/20 hover:border-white hover:shadow-xl transition-all w-full sm:w-auto font-medium"
-                asChild
-              >
-                <a href="#tentang" className="flex items-center justify-center gap-2">
-                  Pelajari Lebih Lanjut
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </a>
-              </Button>
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* About Section */}
-      <section id="tentang" className="py-20 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
+        {/* Features Section */}
+        <section id="fitur" className="py-20 bg-gray-50 scroll-mt-16">
+          <div className="container mx-auto px-4">
             <div className="text-center mb-12">
               <h2 className="text-4xl text-gray-900 mb-4">
-                Tentang Proyek
+                Fitur Utama
               </h2>
-              <p className="text-gray-600 max-w-3xl mx-auto">
-                PlantVision adalah solusi inovatif yang
-                menggabungkan teknologi IoT dan Machine Learning
-                untuk membantu petani jeruk mendeteksi penyakit
-                tanaman secara dini dan akurat.
+              <p className="text-gray-600 max-w-2xl mx-auto">
+                Teknologi canggih untuk monitoring dan deteksi
+                penyakit tanaman jeruk
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <Card className="text-center">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+              <Card className="group hover:shadow-xl pv-card-lift bg-white">
                 <CardContent className="p-6">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[#2ECC71] to-[#27AE60] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Target className="w-8 h-8 text-white" />
+                  <div aria-hidden="true" className="w-14 h-14 pv-icon-green rounded-lg flex items-center justify-center mb-4 shadow-md pv-icon-scale">
+                    <Camera className="w-8 h-8" />
                   </div>
-                  <h3 className="text-gray-900 mb-2">Tujuan</h3>
-                  <p className="text-gray-600">
-                    Meningkatkan produktivitas petani dengan
-                    deteksi penyakit yang cepat dan akurat
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="text-center">
-                <CardContent className="p-6">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[#F39C12] to-[#E67E22] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Microscope className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-gray-900 mb-2">
-                    Latar Belakang
+                  <h3 className="text-gray-900 mb-2 font-semibold">
+                    Deteksi Otomatis Citra Daun
                   </h3>
                   <p className="text-gray-600">
-                    Penyakit tanaman jeruk sering terlambat
-                    terdeteksi, menyebabkan kerugian besar bagi
-                    petani
+                    Menggunakan algoritma Machine Learning untuk
+                    mendeteksi penyakit dari gambar daun dengan
+                    akurasi tinggi
                   </p>
+                  <Button
+                    onClick={onNavigateToDetector}
+                    className="w-full mt-4 pv-btn-primary"
+                  >
+                    Mulai Deteksi
+                  </Button>
                 </CardContent>
               </Card>
-              <Card className="text-center">
+
+              <Card className="group hover:shadow-xl pv-card-lift bg-white">
                 <CardContent className="p-6">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[#3498DB] to-[#2980B9] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <TrendingUp className="w-8 h-8 text-white" />
+                  <div aria-hidden="true" className="w-14 h-14 pv-icon-amber rounded-lg flex items-center justify-center mb-4 shadow-md pv-icon-scale">
+                    <Network className="w-8 h-8" />
                   </div>
-                  <h3 className="text-gray-900 mb-2">
-                    Manfaat
+                  <h3 className="text-gray-900 mb-2 font-semibold">
+                    Integrasi IoT
                   </h3>
                   <p className="text-gray-600">
-                    Deteksi dini, penanganan cepat, dan
-                    peningkatan hasil panen hingga 30%
+                    Sensor warna TCS3200 dan kamera ESP32-CAM
+                    terintegrasi untuk monitoring real-time
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="group hover:shadow-xl pv-card-lift bg-white">
+                <CardContent className="p-6">
+                  <div aria-hidden="true" className="w-14 h-14 pv-icon-blue rounded-lg flex items-center justify-center mb-4 shadow-md pv-icon-scale">
+                    <BarChart3 className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-gray-900 mb-2 font-semibold">
+                    Dashboard Monitoring
+                  </h3>
+                  <p className="text-gray-600">
+                    Visualisasi data sensor dan hasil deteksi
+                    penyakit dalam satu dashboard interaktif
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="group hover:shadow-xl pv-card-lift bg-white">
+                <CardContent className="p-6">
+                  <div aria-hidden="true" className="w-14 h-14 pv-icon-purple rounded-lg flex items-center justify-center mb-4 shadow-md pv-icon-scale">
+                    <FileText className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-gray-900 mb-2 font-semibold">
+                    Berita & Artikel
+                  </h3>
+                  <p className="text-gray-600">
+                    Update terbaru seputar pertanian jeruk,
+                    teknologi, dan penelitian terkini
+                  </p>
+                  <Button
+                    onClick={onNavigateToNews}
+                    className="w-full mt-4 pv-btn-purple"
+                  >
+                    Lihat Berita
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card className="group hover:shadow-xl pv-card-lift bg-white">
+                <CardContent className="p-6">
+                  <div aria-hidden="true" className="w-14 h-14 pv-icon-red rounded-lg flex items-center justify-center mb-4 shadow-md pv-icon-scale">
+                    <Upload className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-gray-900 mb-2 font-semibold">
+                    Ekspor Laporan
+                  </h3>
+                  <p className="text-gray-600">
+                    Download hasil deteksi dan analisis dalam
+                    format Excel atau PDF untuk dokumentasi
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="group hover:shadow-xl pv-card-lift bg-white">
+                <CardContent className="p-6">
+                  <div aria-hidden="true" className="w-14 h-14 pv-icon-teal rounded-lg flex items-center justify-center mb-4 shadow-md pv-icon-scale">
+                    <Zap className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-gray-900 mb-2 font-semibold">
+                    Real-time Analysis
+                  </h3>
+                  <p className="text-gray-600">
+                    Analisis cepat dengan waktu respon kurang dari
+                    3 detik untuk hasil instan
                   </p>
                 </CardContent>
               </Card>
             </div>
+          </div>
+        </section>
 
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 bg-gradient-to-br from-green-50 to-orange-50 p-8 rounded-xl">
-              <div className="text-center">
-                <div className="text-3xl text-[#2ECC71] mb-2">
-                  Project Manager
-                </div>
-                <p className="text-gray-700">
-                  Daffa Maulana KAL
-                </p>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl text-[#F39C12] mb-2">
-                  Project Mentor
-                </div>
-                <p className="text-gray-700">
-                  Bintang Aprilio S.Tr. Kom. 
-                </p>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl text-[#3498DB] mb-2">
-                  Owner
-                </div>
-                <p className="text-gray-700">Tim BEBAS G1 - TEK IPB</p>
-              </div>
+        {/* KPI Section */}
+        <section id="kpi" className="py-20 bg-white scroll-mt-16">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+              <h2 className="text-4xl text-gray-900 mb-4">
+                KPI dan Target Proyek
+              </h2>
+              <p className="text-gray-600 max-w-2xl mx-auto">
+                Metrik performa untuk memastikan kualitas dan
+                efektivitas sistem
+              </p>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Quick Access Section */}
-      <section className="py-16 bg-white border-y border-gray-200">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl text-gray-900 mb-3">
-              Akses Cepat
-            </h2>
-            <p className="text-gray-600">
-              Jelajahi fitur-fitur PlantVision
-            </p>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
-            <Button
-              onClick={onNavigateToDetector}
-              variant="outline"
-              className="h-24 flex flex-col gap-2 bg-gradient-to-br from-[#2ECC71]/10 to-[#27AE60]/10 border-2 border-[#2ECC71]/30 hover:bg-gradient-to-br hover:from-[#2ECC71] hover:to-[#27AE60] hover:text-white hover:border-[#2ECC71] transition-all duration-300 hover:scale-110 hover:shadow-xl relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-[#2ECC71]/20 to-[#27AE60]/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <Camera className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
-              <span className="relative z-10 font-semibold">Deteksi Penyakit</span>
-              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-[#2ECC71]/20 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </Button>
-            <Button
-              onClick={() => navigate('/detection-history')}
-              variant="outline"
-              className="h-24 flex flex-col gap-2 bg-gradient-to-br from-indigo-500/10 to-indigo-600/10 border-2 border-indigo-500/30 hover:bg-gradient-to-br hover:from-indigo-500 hover:to-indigo-600 hover:text-white hover:border-indigo-500 transition-all duration-300 hover:scale-110 hover:shadow-xl relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-indigo-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <History className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
-              <span className="relative z-10 font-semibold">Riwayat Deteksi</span>
-              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-indigo-500/20 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </Button>
-            <Button
-              onClick={onNavigateToMonitoring}
-              variant="outline"
-              className="h-24 flex flex-col gap-2 bg-gradient-to-br from-cyan-500/10 to-cyan-600/10 border-2 border-cyan-500/30 hover:bg-gradient-to-br hover:from-cyan-500 hover:to-cyan-600 hover:text-white hover:border-cyan-500 transition-all duration-300 hover:scale-110 hover:shadow-xl relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <Radio className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
-              <span className="relative z-10 font-semibold">Monitoring</span>
-              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-cyan-500/20 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </Button>
-            <Button
-              onClick={onNavigateToChatAI}
-              variant="outline"
-              className="h-24 flex flex-col gap-2 bg-gradient-to-br from-blue-500/10 to-blue-600/10 border-2 border-blue-500/30 hover:bg-gradient-to-br hover:from-blue-500 hover:to-blue-600 hover:text-white hover:border-blue-500 transition-all duration-300 hover:scale-110 hover:shadow-xl relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <Cpu className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
-              <span className="relative z-10 font-semibold">Chat AI</span>
-              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-blue-500/20 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </Button>
-            <Button
-              onClick={onNavigateToNews}
-              variant="outline"
-              className="h-24 flex flex-col gap-2 bg-gradient-to-br from-purple-500/10 to-purple-600/10 border-2 border-purple-500/30 hover:bg-gradient-to-br hover:from-purple-500 hover:to-purple-600 hover:text-white hover:border-purple-500 transition-all duration-300 hover:scale-110 hover:shadow-xl relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-purple-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <FileText className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
-              <span className="relative z-10 font-semibold">Berita</span>
-              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-purple-500/20 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </Button>
-            <Button
-              onClick={onNavigateToFeedback}
-              variant="outline"
-              className="h-24 md:col-start-2 md:col-span-1 flex flex-col gap-2 bg-gradient-to-br from-[#F39C12]/10 to-[#E67E22]/10 border-2 border-[#F39C12]/30 hover:bg-gradient-to-br hover:from-[#F39C12] hover:to-[#E67E22] hover:text-white hover:border-[#F39C12] transition-all duration-300 hover:scale-110 hover:shadow-xl relative overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-[#F39C12]/20 to-[#E67E22]/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <Upload className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
-              <span className="relative z-10 font-semibold">Saran & Kritik</span>
-              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-[#F39C12]/20 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </Button>
-          </div>
-
-          {/* Admin Section - Hanya untuk Superadmin */}
-          {isSuperadmin && (
-            <div className="mt-12">
-              <div className="text-center mb-6">
-                <h3 className="text-2xl text-gray-900 mb-2">Panel Admin</h3>
-                <p className="text-gray-600">Fitur khusus untuk administrator</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
-                <Button
-                  onClick={() => window.location.href = '/admin'}
-                  variant="outline"
-                  className="h-24 flex flex-col gap-2 hover:bg-purple-50 hover:border-purple-500 hover:text-purple-600 border-2"
-                >
-                  <BarChart3 className="w-6 h-6" />
-                  <span>Admin Panel</span>
-                  <span className="text-xs text-gray-500">Kelola seluruh sistem</span>
-                </Button>
-                <Button
-                  onClick={onNavigateToNews}
-                  variant="outline"
-                  className="h-24 flex flex-col gap-2 hover:bg-blue-50 hover:border-blue-500 hover:text-blue-600 border-2"
-                >
-                  <FileText className="w-6 h-6" />
-                  <span>Kelola Berita</span>
-                  <span className="text-xs text-gray-500">Buat & edit berita</span>
-                </Button>
-              </div>
+            <div aria-live="polite">
+              {kpiError && (
+                <div className="mb-6 max-w-6xl mx-auto px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700 flex items-center gap-2">
+                  <span aria-hidden="true" className="text-amber-500">⚠</span> {kpiError}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </section>
 
-      {/* Features Section */}
-      <section id="fitur" className="py-20 bg-gray-50">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl text-gray-900 mb-4">
-              Fitur Utama
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              Teknologi canggih untuk monitoring dan deteksi
-              penyakit tanaman jeruk
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-            <Card
-              className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-              onClick={onNavigateToDetector}
-            >
-              <CardContent className="p-6">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#2ECC71] to-[#27AE60] rounded-lg flex items-center justify-center mb-4 text-white group-hover:scale-110 transition-transform">
-                  <Camera className="w-8 h-8" />
-                </div>
-                <h3 className="text-gray-900 mb-2">
-                  Deteksi Otomatis Citra Daun
-                </h3>
-                <p className="text-gray-600">
-                  Menggunakan algoritma Machine Learning untuk
-                  mendeteksi penyakit dari gambar daun dengan
-                  akurasi tinggi
-                </p>
-                <Button className="w-full mt-4 bg-[#2ECC71] hover:bg-[#27AE60]">
-                  Mulai Deteksi
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-              <CardContent className="p-6">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#F39C12] to-[#E67E22] rounded-lg flex items-center justify-center mb-4 text-white group-hover:scale-110 transition-transform">
-                  <Network className="w-8 h-8" />
-                </div>
-                <h3 className="text-gray-900 mb-2">
-                  Integrasi IoT
-                </h3>
-                <p className="text-gray-600">
-                  Sensor warna TCS3200 dan kamera ESP32-CAM
-                  terintegrasi untuk monitoring real-time
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-              <CardContent className="p-6">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#3498DB] to-[#2980B9] rounded-lg flex items-center justify-center mb-4 text-white group-hover:scale-110 transition-transform">
-                  <BarChart3 className="w-8 h-8" />
-                </div>
-                <h3 className="text-gray-900 mb-2">
-                  Dashboard Monitoring
-                </h3>
-                <p className="text-gray-600">
-                  Visualisasi data sensor dan hasil deteksi
-                  penyakit dalam satu dashboard interaktif
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card
-              className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-              onClick={onNavigateToNews}
-            >
-              <CardContent className="p-6">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#9B59B6] to-[#8E44AD] rounded-lg flex items-center justify-center mb-4 text-white group-hover:scale-110 transition-transform">
-                  <FileText className="w-8 h-8" />
-                </div>
-                <h3 className="text-gray-900 mb-2">
-                  Berita & Artikel
-                </h3>
-                <p className="text-gray-600">
-                  Update terbaru seputar pertanian jeruk,
-                  teknologi, dan penelitian terkini
-                </p>
-                <Button className="w-full mt-4 bg-[#9B59B6] hover:bg-[#8E44AD]">
-                  Lihat Berita
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-              <CardContent className="p-6">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#E74C3C] to-[#C0392B] rounded-lg flex items-center justify-center mb-4 text-white group-hover:scale-110 transition-transform">
-                  <Upload className="w-8 h-8" />
-                </div>
-                <h3 className="text-gray-900 mb-2">
-                  Ekspor Laporan
-                </h3>
-                <p className="text-gray-600">
-                  Download hasil deteksi dan analisis dalam
-                  format Excel atau PDF untuk dokumentasi
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-              <CardContent className="p-6">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#1ABC9C] to-[#16A085] rounded-lg flex items-center justify-center mb-4 text-white group-hover:scale-110 transition-transform">
-                  <Zap className="w-8 h-8" />
-                </div>
-                <h3 className="text-gray-900 mb-2">
-                  Real-time Analysis
-                </h3>
-                <p className="text-gray-600">
-                  Analisis cepat dengan waktu respon kurang dari
-                  3 detik untuk hasil instan
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* KPI Section */}
-      <section id="kpi" className="py-20 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl text-gray-900 mb-4">
-              KPI dan Target Proyek
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              Metrik performa untuk memastikan kualitas dan
-              efektivitas sistem
-            </p>
-          </div>
-
-          {/* KPI Error Banner */}
-          {kpiError && (
-            <div className="mb-6 max-w-6xl mx-auto px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700 flex items-center gap-2">
-              <span className="text-amber-500">⚠</span> {kpiError}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12 max-w-6xl mx-auto">
-            {kpiData.map((kpi, index) => (
-              <Card key={index}>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-gray-700">{kpi.name}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12 max-w-6xl mx-auto">
+              {kpiData.map((kpi, index) => (
+                <Card key={index}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-gray-700 font-medium">{kpi.name}</h3>
+                      {isLoadingKpi ? (
+                        <div aria-hidden="true" className="w-5 h-5 rounded-full bg-gray-200 pv-pulse" />
+                      ) : (
+                        <CheckCircle2 className="w-6 h-6 pv-text-green" aria-hidden="true" />
+                      )}
+                    </div>
                     {isLoadingKpi ? (
-                      <div className="w-5 h-5 rounded-full bg-gray-200 animate-pulse" />
+                      <div aria-label={`Memuat data ${kpi.name}`}>
+                        <div className="h-8 w-20 bg-gray-200 rounded pv-pulse mb-2" />
+                        <div className="h-4 w-24 bg-gray-100 rounded pv-pulse mb-3" />
+                        <div className="h-2 w-full bg-gray-100 rounded pv-pulse" />
+                      </div>
                     ) : (
-                      <CheckCircle2 className="w-6 h-6 text-[#2ECC71]" />
+                      <>
+                        <div className="text-3xl text-gray-900 mb-2 font-semibold">
+                          {kpi.value}{kpi.unit}
+                        </div>
+                        <div className="text-gray-600 mb-3 text-sm">
+                          Target: {kpi.target}{kpi.unit}
+                        </div>
+                        <Progress
+                          aria-label={`Capaian ${kpi.name}`}
+                          value={
+                            kpi.unit === "s"
+                              ? Math.min((kpi.target / Math.max(kpi.value, 0.01)) * 100, 100)
+                              : Math.min((kpi.value / Math.max(kpi.target, 1)) * 100, 100)
+                          }
+                          className="h-2"
+                          style={{ backgroundColor: "#E5E7EB" }}
+                        />
+                      </>
                     )}
-                  </div>
-                  {isLoadingKpi ? (
-                    <>
-                      <div className="h-8 w-20 bg-gray-200 rounded animate-pulse mb-2" />
-                      <div className="h-4 w-24 bg-gray-100 rounded animate-pulse mb-3" />
-                      <div className="h-2 w-full bg-gray-100 rounded animate-pulse" />
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-3xl text-gray-900 mb-2 font-semibold">
-                        {kpi.value}{kpi.unit}
-                      </div>
-                      <div className="text-gray-500 mb-3 text-sm">
-                        Target: {kpi.target}{kpi.unit}
-                      </div>
-                      <Progress
-                        value={
-                          kpi.unit === "s"
-                            ? Math.min((kpi.target / Math.max(kpi.value, 0.01)) * 100, 100)
-                            : Math.min((kpi.value / Math.max(kpi.target, 1)) * 100, 100)
-                        }
-                        className="h-2"
-                        style={{ backgroundColor: "#E5E7EB" }}
-                      />
-                    </>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Trend Deteksi & Akurasi</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <figure>
+                    <div aria-hidden="true">
+                      <ResponsiveContainer width="100%" height={300}>
+                        <LineChart data={detectionData}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis yAxisId="left" />
+                          <YAxis
+                            yAxisId="right"
+                            orientation="right"
+                          />
+                          <Tooltip />
+                          <Legend />
+                          <Line
+                            yAxisId="left"
+                            type="monotone"
+                            dataKey="deteksi"
+                            stroke="#15803D"
+                            strokeWidth={2}
+                            name="Jumlah Deteksi"
+                          />
+                          <Line
+                            yAxisId="right"
+                            type="monotone"
+                            dataKey="akurasi"
+                            stroke="#D97706"
+                            strokeWidth={2}
+                            name="Akurasi (%)"
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <figcaption className="sr-only">
+                      Grafik garis trend jumlah deteksi dan persentase akurasi per bulan.
+                    </figcaption>
+                    {detectionData.length > 0 && (
+                      <table className="sr-only">
+                        <caption>Data Trend Deteksi dan Akurasi</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Bulan</th>
+                            <th scope="col">Jumlah Deteksi</th>
+                            <th scope="col">Akurasi (%)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {detectionData.map((row) => (
+                            <tr key={row.month}>
+                              <td>{row.month}</td>
+                              <td>{row.deteksi}</td>
+                              <td>{row.akurasi}%</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </figure>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Distribusi Jenis Penyakit</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <figure>
+                    <div aria-hidden="true">
+                      <ResponsiveContainer width="100%" height={300}>
+                        <PieChart>
+                          <Pie
+                            data={diseaseDistribution}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={({ name, percent }) =>
+                              `${name} ${(percent * 100).toFixed(0)}%`
+                            }
+                            outerRadius={80}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {diseaseDistribution.map(
+                              (entry, index) => (
+                                <Cell
+                                  key={`cell-${index}`}
+                                  fill={entry.color}
+                                />
+                              ),
+                            )}
+                          </Pie>
+                          <Tooltip formatter={(value: number) => [`${value}%`, 'Persentase']} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <figcaption className="sr-only">
+                      Grafik lingkaran distribusi persentase jenis penyakit daun jeruk yang terdeteksi.
+                    </figcaption>
+                    {diseaseDistribution.length > 0 && (
+                      <table className="sr-only">
+                        <caption>Data Distribusi Jenis Penyakit</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Jenis Penyakit</th>
+                            <th scope="col">Persentase</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {diseaseDistribution.map((item) => (
+                            <tr key={item.name}>
+                              <td>{item.name}</td>
+                              <td>{item.value}%</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </figure>
+                  {diseaseDistribution.length === 0 && !isLoadingKpi && (
+                    <p className="text-center text-gray-500 text-sm mt-2">Belum ada data deteksi penyakit.</p>
                   )}
                 </CardContent>
               </Card>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
-            <Card>
-              <CardHeader>
-                <CardTitle>Trend Deteksi & Akurasi</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={detectionData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis yAxisId="left" />
-                    <YAxis
-                      yAxisId="right"
-                      orientation="right"
-                    />
-                    <Tooltip />
-                    <Legend />
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="deteksi"
-                      stroke="#2ECC71"
-                      strokeWidth={2}
-                      name="Jumlah Deteksi"
-                    />
-                    <Line
-                      yAxisId="right"
-                      type="monotone"
-                      dataKey="akurasi"
-                      stroke="#F39C12"
-                      strokeWidth={2}
-                      name="Akurasi (%)"
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Distribusi Jenis Penyakit</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={diseaseDistribution}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) =>
-                        `${name} ${(percent * 100).toFixed(0)}%`
-                      }
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="value"
-                    >
-                      {diseaseDistribution.map(
-                        (entry, index) => (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={entry.color}
-                          />
-                        ),
-                      )}
-                    </Pie>
-                    <Tooltip formatter={(value: number) => [`${value}%`, 'Persentase']} />
-                  </PieChart>
-                </ResponsiveContainer>
-                {diseaseDistribution.length === 0 && !isLoadingKpi && (
-                  <p className="text-center text-gray-400 text-sm mt-2">Belum ada data deteksi penyakit.</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Team Section */}
-      <section
-        id="tim"
-        className="py-20 bg-gradient-to-b from-green-50 to-orange-50"
-      >
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl text-gray-900 mb-4">
-              Tim Pengembang
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              Tim BEBAS G1 - Ahli IoT & Computer Vision yang
-              berdedikasi
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
-            {teamMembers.map((member, index) => (
-              <TeamMemberCard key={index} member={member} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Methodology Section */}
-      <section id="dokumentasi" className="py-20 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl text-gray-900 mb-4">
-              Metodologi Prototype
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              Pendekatan sistematis dalam pengembangan
-              PlantVision
-            </p>
-          </div>
-          <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              {methodology.slice(0, 4).map((step, index) => (
-                <Card
-                  key={index}
-                  className="relative overflow-hidden"
-                >
-                  <CardContent className="p-6">
-                    <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-[#2ECC71]/10 to-[#F39C12]/10 rounded-bl-full" />
-                    <div className="text-4xl text-[#2ECC71] mb-3">
-                      {step.step}
-                    </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-[#2ECC71] to-[#F39C12] rounded-lg flex items-center justify-center mb-3 text-white">
-                      {step.icon}
-                    </div>
-                    <h3 className="text-gray-900 mb-2">
-                      {step.title}
-                    </h3>
-                    <p className="text-gray-600">{step.desc}</p>
-                  </CardContent>
-                </Card>
-              ))}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {methodology.slice(4, 7).map((step, index) => (
-                <Card
-                  key={index}
-                  className="relative overflow-hidden"
-                >
-                  <CardContent className="p-6">
-                    <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-[#F39C12]/10 to-[#2ECC71]/10 rounded-bl-full" />
-                    <div className="text-4xl text-[#F39C12] mb-3">
-                      {step.step}
-                    </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-[#F39C12] to-[#E67E22] rounded-lg flex items-center justify-center mb-3 text-white">
-                      {step.icon}
-                    </div>
-                    <h3 className="text-gray-900 mb-2">
-                      {step.title}
-                    </h3>
-                    <p className="text-gray-600">{step.desc}</p>
-                  </CardContent>
-                </Card>
+          </div>
+        </section>
+
+        {/* Team Section */}
+        <section
+          id="tim"
+          className="py-20 bg-gradient-to-b from-green-50 to-orange-50 scroll-mt-16"
+          style={{ contentVisibility: "auto", containIntrinsicSize: "auto 500px" }}
+        >
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+              <h2 className="text-4xl text-gray-900 mb-4">
+                Tim Pengembang
+              </h2>
+              <p className="text-gray-600 max-w-2xl mx-auto">
+                Tim BEBAS G1 - Ahli IoT & Computer Vision yang
+                berdedikasi
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
+              {teamMembers.map((member) => (
+                <TeamMemberCard key={member.name} member={member} />
               ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Timeline/Gantt Chart Section */}
-      <section className="py-20 bg-gray-50">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl text-gray-900 mb-4">
-              Timeline & Gantt Chart Proyek
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              Jadwal pengembangan November - Desember 2025
-            </p>
+        {/* Methodology Section */}
+        <section
+          id="dokumentasi"
+          className="py-20 bg-white scroll-mt-16"
+          style={{ contentVisibility: "auto", containIntrinsicSize: "auto 680px" }}
+        >
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+              <h2 className="text-4xl text-gray-900 mb-4">
+                Metodologi Prototype
+              </h2>
+              <p className="text-gray-600 max-w-2xl mx-auto">
+                Pendekatan sistematis dalam pengembangan
+                PlantVision
+              </p>
+            </div>
+            <div className="max-w-6xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                {methodology.slice(0, 4).map((step) => (
+                  <Card
+                    key={step.step}
+                    className="relative overflow-hidden"
+                  >
+                    <CardContent className="p-6">
+                      <div aria-hidden="true" className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-[#2ECC71]/10 to-[#F39C12]/10 rounded-bl-full" />
+                      <div className="text-4xl pv-text-green font-semibold mb-3">
+                        {step.step}
+                      </div>
+                      <div aria-hidden="true" className="w-12 h-12 pv-icon-brand rounded-lg flex items-center justify-center mb-3 shadow-sm">
+                        {step.icon}
+                      </div>
+                      <h3 className="text-gray-900 mb-2 font-semibold">
+                        {step.title}
+                      </h3>
+                      <p className="text-gray-600">{step.desc}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {methodology.slice(4, 7).map((step) => (
+                  <Card
+                    key={step.step}
+                    className="relative overflow-hidden"
+                  >
+                    <CardContent className="p-6">
+                      <div aria-hidden="true" className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-[#F39C12]/10 to-[#2ECC71]/10 rounded-bl-full" />
+                      <div className="text-4xl pv-text-amber font-semibold mb-3">
+                        {step.step}
+                      </div>
+                      <div aria-hidden="true" className="w-12 h-12 pv-icon-amber rounded-lg flex items-center justify-center mb-3 shadow-sm">
+                        {step.icon}
+                      </div>
+                      <h3 className="text-gray-900 mb-2 font-semibold">
+                        {step.title}
+                      </h3>
+                      <p className="text-gray-600">{step.desc}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
           </div>
-          <Card className="max-w-6xl mx-auto">
-            <CardContent className="p-8">
-              <div className="space-y-6">
-                {timelineData.map((phase, index) => (
-                  <div key={index} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <Clock className="w-5 h-5 text-gray-500" />
-                        <h3 className="text-gray-900">
-                          {phase.phase}
-                        </h3>
+        </section>
+
+        {/* Timeline/Gantt Chart Section */}
+        <section
+          className="py-20 bg-gray-50"
+          style={{ contentVisibility: "auto", containIntrinsicSize: "auto 640px" }}
+        >
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+              <h2 className="text-4xl text-gray-900 mb-4">
+                Timeline & Gantt Chart Proyek
+              </h2>
+              <p className="text-gray-600 max-w-2xl mx-auto">
+                Jadwal pengembangan November - Desember 2025
+              </p>
+            </div>
+            <Card className="max-w-6xl mx-auto">
+              <CardContent className="p-8">
+                <div className="space-y-6">
+                  {timelineData.map((phase) => (
+                    <div key={phase.phase} className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Clock className="w-5 h-5 text-gray-500" aria-hidden="true" />
+                          <h3 className="text-gray-900 font-medium">
+                            {phase.phase}
+                          </h3>
+                        </div>
+                        <div className="text-gray-600">
+                          {phase.start} - {phase.end}
+                        </div>
                       </div>
-                      <div className="text-gray-600">
-                        {phase.start} - {phase.end}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="flex-1">
-                        <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+                      <div className="flex items-center gap-4">
+                        <div className="flex-1">
                           <div
-                            className={`h-full ${phase.color} transition-all duration-500 flex items-center justify-end pr-2`}
-                            style={{
-                              width: `${phase.progress}%`,
-                            }}
+                            role="progressbar"
+                            aria-valuenow={phase.progress}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`Progres ${phase.phase}: ${phase.progress}%`}
+                            className="w-full bg-gray-200 rounded-full h-4 overflow-hidden"
                           >
-                            <span className="text-white text-xs">
-                              {phase.progress}%
-                            </span>
+                            <div
+                              className={`h-full ${phase.color} transition-all duration-500 flex items-center justify-end pr-2`}
+                              style={{
+                                width: `${phase.progress}%`,
+                              }}
+                            >
+                              <span className="text-white text-xs font-medium">
+                                {phase.progress}%
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      </div>
 
       {/* Footer */}
       <footer
@@ -1074,12 +1123,17 @@ export default function Dashboard({
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
             <div>
-              <div className="flex items-center mb-4">
-                <img 
-                  src="/images/plantvision-logo.png" 
-                  alt="PlantVision Logo" 
-                  className="h-10 w-auto"
-                />
+              <div className="mb-4">
+                <span className="pv-footer-logo-wrap">
+                  <img
+                    src="/images/plantvision-logo.png"
+                    alt="PlantVision Logo"
+                    width={100}
+                    height={40}
+                    loading="lazy"
+                    className="h-10 w-auto"
+                  />
+                </span>
               </div>
               <p className="text-gray-400">
                 Platform IoT & Machine Learning untuk deteksi
@@ -1087,36 +1141,40 @@ export default function Dashboard({
               </p>
             </div>
             <div>
-              <h4 className="text-white mb-4">Fitur</h4>
+              <h2 className="text-white font-semibold mb-4">Fitur</h2>
               <ul className="space-y-2">
                 <li>
                   <button
+                    type="button"
                     onClick={onNavigateToDetector}
-                    className="hover:text-[#2ECC71] transition-colors text-left"
+                    className="pv-footer-link text-left"
                   >
                     Deteksi Penyakit
                   </button>
                 </li>
                 <li>
                   <button
+                    type="button"
                     onClick={onNavigateToChatAI}
-                    className="hover:text-[#2ECC71] transition-colors text-left"
+                    className="pv-footer-link text-left"
                   >
                     Chat AI
                   </button>
                 </li>
                 <li>
                   <button
+                    type="button"
                     onClick={onNavigateToNews}
-                    className="hover:text-[#2ECC71] transition-colors text-left"
+                    className="pv-footer-link text-left"
                   >
                     Berita Pertanian
                   </button>
                 </li>
                 <li>
                   <button
+                    type="button"
                     onClick={onNavigateToFeedback}
-                    className="hover:text-[#2ECC71] transition-colors text-left"
+                    className="pv-footer-link text-left"
                   >
                     Saran & Kritik
                   </button>
@@ -1124,12 +1182,12 @@ export default function Dashboard({
               </ul>
             </div>
             <div>
-              <h4 className="text-white mb-4">Dokumentasi</h4>
+              <h2 className="text-white font-semibold mb-4">Dokumentasi</h2>
               <ul className="space-y-2">
                 <li>
                   <a
                     href="#kpi"
-                    className="hover:text-[#2ECC71] transition-colors"
+                    className="pv-footer-link"
                   >
                     KPI Proyek
                   </a>
@@ -1137,7 +1195,7 @@ export default function Dashboard({
                 <li>
                   <a
                     href="#dokumentasi"
-                    className="hover:text-[#2ECC71] transition-colors"
+                    className="pv-footer-link"
                   >
                     Metodologi
                   </a>
@@ -1145,7 +1203,7 @@ export default function Dashboard({
                 <li>
                   <a
                     href="#tentang"
-                    className="hover:text-[#2ECC71] transition-colors"
+                    className="pv-footer-link"
                   >
                     Tentang Proyek
                   </a>
@@ -1153,7 +1211,7 @@ export default function Dashboard({
                 <li>
                   <a
                     href="#tim"
-                    className="hover:text-[#2ECC71] transition-colors"
+                    className="pv-footer-link"
                   >
                     Tim Developer
                   </a>
@@ -1161,16 +1219,24 @@ export default function Dashboard({
               </ul>
             </div>
             <div>
-              <h4 className="text-white mb-4">Hubungi Kami</h4>
+              <h2 className="text-white font-semibold mb-4">Hubungi Kami</h2>
               <ul className="space-y-2 mb-4">
-                <li>Email: info@plantvision.id</li>
+                <li>
+                  Email:{" "}
+                  <a
+                    href="mailto:info@plantvision.id"
+                    className="pv-footer-link hover:underline"
+                  >
+                    info@plantvision.id
+                  </a>
+                </li>
                 <li>Tim BEBAS G1 - IoT & Computer Vision</li>
                 <li>TEKOMk</li>
                 <li>IPB University</li>
               </ul>
               <Button
                 onClick={onNavigateToContact}
-                className="bg-gradient-to-r from-[#2ECC71] to-[#F39C12] hover:from-[#27AE60] hover:to-[#E67E22] text-white"
+                className="pv-btn-gradient"
               >
                 Hubungi Kami
               </Button>
